@@ -77,11 +77,12 @@ function MapClickHandler({ onMapClick }: { onMapClick?: (lat: number, lng: numbe
 }
 
 export const MapView: React.FC<{
-  reports: Report[];
+  reports?: Report[];
   center?: [number, number];
   onMapClick?: (lat: number, lng: number) => void;
-}> = ({ reports, center = [20, 0], onMapClick }) => {
-  const points: [number, number, number?][] = reports.map((r) => [
+}> = ({ reports = [], center = [20, 0], onMapClick }) => {
+  const safeReports = Array.isArray(reports) ? reports : [];
+  const points: [number, number, number?][] = safeReports.map((r) => [
     r.latitude,
     r.longitude,
     0.6,
@@ -92,9 +93,7 @@ export const MapView: React.FC<{
       zoom={3}
       scrollWheelZoom
       className="h-full w-full rounded-lg border"
-      whenReady={() => {
-        // Map is ready, we'll set up click handler in useEffect
-      }}
+      whenReady={() => {}}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -103,7 +102,7 @@ export const MapView: React.FC<{
       <HeatLayer points={points} />
       <HeatCanvasTweaks />
       <MapClickHandler onMapClick={onMapClick} />
-      {reports.map((r) => (
+      {safeReports.map((r) => (
         <Marker key={r.id} position={[r.latitude, r.longitude]}>
           <Popup>
             <div className="space-y-1">
