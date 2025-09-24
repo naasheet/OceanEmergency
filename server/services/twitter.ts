@@ -8,18 +8,20 @@ import {
 } from '@shared/api';
 
 export class TwitterService {
-  private client: TwitterApi;
+  private client: TwitterApi | null = null;
 
   constructor() {
     const tokens: TwitterApiTokens = {
-      appKey: process.env.TWITTER_API_KEY!,
-      appSecret: process.env.TWITTER_API_SECRET!,
-      accessToken: process.env.TWITTER_ACCESS_TOKEN!,
-      accessSecret: process.env.TWITTER_ACCESS_SECRET!,
+      appKey: process.env.TWITTER_API_KEY as string,
+      appSecret: process.env.TWITTER_API_SECRET as string,
+      accessToken: process.env.TWITTER_ACCESS_TOKEN as string,
+      accessSecret: process.env.TWITTER_ACCESS_SECRET as string,
     };
 
     if (!tokens.appKey || !tokens.appSecret || !tokens.accessToken || !tokens.accessSecret) {
-      throw new Error('Twitter API credentials are not properly configured');
+      console.warn('Twitter API credentials are not configured; Twitter features are disabled in this environment.');
+      this.client = null;
+      return;
     }
 
     this.client = new TwitterApi(tokens);
@@ -29,6 +31,9 @@ export class TwitterService {
    * Search for tweets based on query parameters
    */
   async searchTweets(params: TwitterSearchParams): Promise<TwitterSearchResponse> {
+    if (!this.client) {
+      throw new Error('Twitter API credentials are not configured');
+    }
     try {
       const searchParams = {
         query: params.query,
@@ -91,6 +96,9 @@ export class TwitterService {
    * Post a tweet (requires elevated access)
    */
   async postTweet(text: string): Promise<TwitterPostResponse> {
+    if (!this.client) {
+      return { success: false, error: 'Twitter API credentials are not configured' };
+    }
     try {
       const response = await this.client.v2.tweet(text);
       return {
@@ -110,6 +118,9 @@ export class TwitterService {
    * Get user information by username
    */
   async getUserByUsername(username: string): Promise<TwitterUser | null> {
+    if (!this.client) {
+      return null;
+    }
     try {
       const user = await this.client.v2.userByUsername(username, {
         'user.fields': 'username,name,public_metrics,verified',
@@ -125,6 +136,9 @@ export class TwitterService {
    * Get trending topics for a specific location
    */
   async getTrendingTopics(woeid: number = 1): Promise<string[]> {
+    if (!this.client) {
+      return [];
+    }
     try {
       const trends = await this.client.v1.trendsByPlace(woeid);
       return trends[0]?.trends?.map((trend: any) => trend.name) || [];
