@@ -58,9 +58,13 @@ function HeatCanvasTweaks() {
   return null;
 }
 
-function MapClickHandler({ onMapClick }: { onMapClick?: (lat: number, lng: number) => void }) {
+function MapClickHandler({
+  onMapClick,
+}: {
+  onMapClick?: (lat: number, lng: number) => void;
+}) {
   const map = useMap();
-  
+
   useEffect(() => {
     if (onMapClick) {
       const handleClick = (e: any) => {
@@ -72,7 +76,7 @@ function MapClickHandler({ onMapClick }: { onMapClick?: (lat: number, lng: numbe
       };
     }
   }, [map, onMapClick]);
-  
+
   return null;
 }
 

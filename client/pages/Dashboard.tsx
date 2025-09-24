@@ -25,7 +25,10 @@ export default function Dashboard() {
       const json = await res.json();
       setReports((json.items as Report[]) ?? []);
     } catch (err) {
-      console.warn("Falling back to sample reports (dashboard) due to fetch error:", err);
+      console.warn(
+        "Falling back to sample reports (dashboard) due to fetch error:",
+        err,
+      );
       const now = new Date().toISOString();
       setReports([
         {

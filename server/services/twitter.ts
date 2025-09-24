@@ -1,11 +1,11 @@
-import { TwitterApi, TwitterApiTokens } from 'twitter-api-v2';
+import { TwitterApi, TwitterApiTokens } from "twitter-api-v2";
 import {
   TwitterSearchParams,
   TwitterSearchResponse,
   TwitterPostResponse,
   TwitterTweet,
   TwitterUser,
-} from '@shared/api';
+} from "@shared/api";
 
 export class TwitterService {
   private client: TwitterApi | null = null;
@@ -18,8 +18,15 @@ export class TwitterService {
       accessSecret: process.env.TWITTER_ACCESS_SECRET as string,
     };
 
-    if (!tokens.appKey || !tokens.appSecret || !tokens.accessToken || !tokens.accessSecret) {
-      console.warn('Twitter API credentials are not configured; Twitter features are disabled in this environment.');
+    if (
+      !tokens.appKey ||
+      !tokens.appSecret ||
+      !tokens.accessToken ||
+      !tokens.accessSecret
+    ) {
+      console.warn(
+        "Twitter API credentials are not configured; Twitter features are disabled in this environment.",
+      );
       this.client = null;
       return;
     }
@@ -30,18 +37,20 @@ export class TwitterService {
   /**
    * Search for tweets based on query parameters
    */
-  async searchTweets(params: TwitterSearchParams): Promise<TwitterSearchResponse> {
+  async searchTweets(
+    params: TwitterSearchParams,
+  ): Promise<TwitterSearchResponse> {
     if (!this.client) {
-      throw new Error('Twitter API credentials are not configured');
+      throw new Error("Twitter API credentials are not configured");
     }
     try {
       const searchParams = {
         query: params.query,
         max_results: params.max_results || 10,
-        'tweet.fields': 'created_at,author_id,public_metrics,geo,place_id',
-        'user.fields': 'username,name,public_metrics,verified',
-        'place.fields': 'id,name,country_code,country,place_type,full_name',
-        expansions: 'author_id,geo.place_id',
+        "tweet.fields": "created_at,author_id,public_metrics,geo,place_id",
+        "user.fields": "username,name,public_metrics,verified",
+        "place.fields": "id,name,country_code,country,place_type,full_name",
+        expansions: "author_id,geo.place_id",
         ...(params.start_time && { start_time: params.start_time }),
         ...(params.end_time && { end_time: params.end_time }),
         ...(params.since_id && { since_id: params.since_id }),
@@ -50,15 +59,15 @@ export class TwitterService {
       };
 
       const response = await this.client.v2.search(params.query, searchParams);
-      
+
       return {
         data: (response.data || []) as TwitterTweet[],
         includes: response.includes as { users?: TwitterUser[] },
         meta: response.meta,
       };
     } catch (error) {
-      console.error('Twitter search error:', error);
-      throw new Error('Failed to search tweets');
+      console.error("Twitter search error:", error);
+      throw new Error("Failed to search tweets");
     }
   }
 
@@ -67,23 +76,23 @@ export class TwitterService {
    */
   async searchOceanEmergencyTweets(
     location?: string,
-    maxResults: number = 20
+    maxResults: number = 20,
   ): Promise<TwitterSearchResponse> {
     const emergencyKeywords = [
-      'tsunami',
-      'flood',
-      'storm surge',
-      'high waves',
-      'rip current',
-      'oil spill',
-      'marine debris',
-      'coastal flooding',
-      'storm warning',
-      'emergency',
+      "tsunami",
+      "flood",
+      "storm surge",
+      "high waves",
+      "rip current",
+      "oil spill",
+      "marine debris",
+      "coastal flooding",
+      "storm warning",
+      "emergency",
     ];
 
-    const locationQuery = location ? `near:${location}` : '';
-    const keywordsQuery = emergencyKeywords.join(' OR ');
+    const locationQuery = location ? `near:${location}` : "";
+    const keywordsQuery = emergencyKeywords.join(" OR ");
     const query = `${keywordsQuery} ${locationQuery} -is:retweet lang:en`;
 
     return this.searchTweets({
@@ -97,7 +106,10 @@ export class TwitterService {
    */
   async postTweet(text: string): Promise<TwitterPostResponse> {
     if (!this.client) {
-      return { success: false, error: 'Twitter API credentials are not configured' };
+      return {
+        success: false,
+        error: "Twitter API credentials are not configured",
+      };
     }
     try {
       const response = await this.client.v2.tweet(text);
@@ -106,10 +118,10 @@ export class TwitterService {
         tweet_id: response.data.id,
       };
     } catch (error) {
-      console.error('Twitter post error:', error);
+      console.error("Twitter post error:", error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to post tweet',
+        error: error instanceof Error ? error.message : "Failed to post tweet",
       };
     }
   }
@@ -123,11 +135,11 @@ export class TwitterService {
     }
     try {
       const user = await this.client.v2.userByUsername(username, {
-        'user.fields': 'username,name,public_metrics,verified',
+        "user.fields": "username,name,public_metrics,verified",
       });
       return user.data as TwitterUser;
     } catch (error) {
-      console.error('Twitter user lookup error:', error);
+      console.error("Twitter user lookup error:", error);
       return null;
     }
   }
@@ -143,7 +155,7 @@ export class TwitterService {
       const trends = await this.client.v1.trendsByPlace(woeid);
       return trends[0]?.trends?.map((trend: any) => trend.name) || [];
     } catch (error) {
-      console.error('Twitter trends error:', error);
+      console.error("Twitter trends error:", error);
       return [];
     }
   }
@@ -151,27 +163,33 @@ export class TwitterService {
   /**
    * Convert Twitter tweets to SocialPost format for the app
    */
-  convertTweetsToSocialPosts(tweets: TwitterTweet[], users?: TwitterUser[]): any[] {
-    const userMap = new Map(users?.map(user => [user.id, user]) || []);
+  convertTweetsToSocialPosts(
+    tweets: TwitterTweet[],
+    users?: TwitterUser[],
+  ): any[] {
+    const userMap = new Map(users?.map((user) => [user.id, user]) || []);
 
-    return tweets.map(tweet => {
+    return tweets.map((tweet) => {
       const user = userMap.get(tweet.author_id);
-      const location = tweet.geo?.coordinates?.coordinates 
-        ? { lat: tweet.geo.coordinates.coordinates[1], lng: tweet.geo.coordinates.coordinates[0] }
+      const location = tweet.geo?.coordinates?.coordinates
+        ? {
+            lat: tweet.geo.coordinates.coordinates[1],
+            lng: tweet.geo.coordinates.coordinates[0],
+          }
         : null;
 
       // Extract keywords from tweet text
       const keywords = this.extractKeywords(tweet.text);
-      
+
       // Simple sentiment analysis (basic keyword-based)
       const sentiment = this.analyzeSentiment(tweet.text);
 
       return {
         id: tweet.id,
-        platform: 'twitter' as const,
+        platform: "twitter" as const,
         text: tweet.text,
         createdAt: tweet.created_at,
-        user: user?.username || 'unknown',
+        user: user?.username || "unknown",
         location,
         keywords,
         sentiment,
@@ -186,26 +204,66 @@ export class TwitterService {
 
   private extractKeywords(text: string): string[] {
     const emergencyKeywords = [
-      'tsunami', 'flood', 'storm', 'wave', 'surge', 'current', 'spill', 'debris',
-      'emergency', 'warning', 'alert', 'danger', 'evacuate', 'shelter', 'rescue',
-      'coastal', 'marine', 'ocean', 'sea', 'beach', 'shore', 'harbor', 'port'
+      "tsunami",
+      "flood",
+      "storm",
+      "wave",
+      "surge",
+      "current",
+      "spill",
+      "debris",
+      "emergency",
+      "warning",
+      "alert",
+      "danger",
+      "evacuate",
+      "shelter",
+      "rescue",
+      "coastal",
+      "marine",
+      "ocean",
+      "sea",
+      "beach",
+      "shore",
+      "harbor",
+      "port",
     ];
-    
+
     const words = text.toLowerCase().split(/\W+/);
-    return words.filter(word => emergencyKeywords.includes(word));
+    return words.filter((word) => emergencyKeywords.includes(word));
   }
 
-  private analyzeSentiment(text: string): 'negative' | 'neutral' | 'positive' {
-    const negativeWords = ['danger', 'emergency', 'warning', 'alert', 'flood', 'damage', 'destroy', 'evacuate'];
-    const positiveWords = ['safe', 'help', 'rescue', 'support', 'recovery', 'clear'];
-    
+  private analyzeSentiment(text: string): "negative" | "neutral" | "positive" {
+    const negativeWords = [
+      "danger",
+      "emergency",
+      "warning",
+      "alert",
+      "flood",
+      "damage",
+      "destroy",
+      "evacuate",
+    ];
+    const positiveWords = [
+      "safe",
+      "help",
+      "rescue",
+      "support",
+      "recovery",
+      "clear",
+    ];
+
     const lowerText = text.toLowerCase();
-    const negativeCount = negativeWords.filter(word => lowerText.includes(word)).length;
-    const positiveCount = positiveWords.filter(word => lowerText.includes(word)).length;
-    
-    if (negativeCount > positiveCount) return 'negative';
-    if (positiveCount > negativeCount) return 'positive';
-    return 'neutral';
+    const negativeCount = negativeWords.filter((word) =>
+      lowerText.includes(word),
+    ).length;
+    const positiveCount = positiveWords.filter((word) =>
+      lowerText.includes(word),
+    ).length;
+
+    if (negativeCount > positiveCount) return "negative";
+    if (positiveCount > negativeCount) return "positive";
+    return "neutral";
   }
 }
 
